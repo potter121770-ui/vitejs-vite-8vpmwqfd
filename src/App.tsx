@@ -412,7 +412,9 @@ export default function App() {
       return parsed.map(t =>
         t.type === 'expense' && t.category === '代墊' && (t.tag === 'need' || t.tag === 'want')
           ? { ...t, tag: 'advance' as TxTag }
-          : t
+          : t.type === 'expense' && t.tag === 'advance' && t.category !== '代墊'
+            ? { ...t, category: '代墊' } // 代墊標籤的分類一律是「代墊」
+            : t
       );
     } catch (e) { return INITIAL_TRANSACTIONS; }
   });
@@ -562,6 +564,11 @@ export default function App() {
   const getDefaultCategory = () => {
       if (expenseCategories.includes('飲食')) return '飲食';
       return expenseCategories[0] || '一般';
+  };
+  // 從「代墊」切回需要／想要時用的分類
+  const nonAdvanceCategory = () => {
+      if (expenseCategories.includes('飲食')) return '飲食';
+      return expenseCategories.find(c => c !== '代墊') || '一般';
   };
 
   const [formData, setFormData] = useState({
@@ -1986,7 +1993,7 @@ export default function App() {
                             }} 
                             className="text-base font-medium text-gray-600 bg-transparent outline-none text-right appearance-none pr-6 relative z-10"
                             style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3e%3c/path%3e%3c/svg%3e")`, backgroundPosition: 'right center', backgroundRepeat: 'no-repeat', backgroundSize: '1em 1em' }}>
-                            {formData.type === 'income' ? <option value="收入">收入</option> : <>{expenseCategories.map(c => <option key={c} value={c}>{c}</option>)}<option value="投資">投資</option></>}
+                            {formData.type === 'income' ? <option value="收入">收入</option> : <>{expenseCategories.map(c => <option key={c} value={c}>{c}</option>)}{!expenseCategories.includes(formData.category) && formData.category !== '投資' && formData.category !== '收入' && <option value={formData.category}>{formData.category}</option>}<option value="投資">投資</option></>}
                         </select>
                     )}
                 </div>
@@ -2123,9 +2130,9 @@ export default function App() {
             ) : formData.type === 'expense' ? (
                 <div className="p-4 flex flex-col gap-4">
                     <div className="flex gap-2">
-                        <button onClick={() => setFormData({...formData, tag: 'need'})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'need' ? 'bg-gray-100 text-black border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>需要</button>
-                        <button onClick={() => setFormData({...formData, tag: 'want'})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'want' ? 'bg-gray-100 text-gray-800 border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>想要</button>
-                        <button onClick={() => setFormData({...formData, tag: 'advance'})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'advance' ? 'bg-gray-100 text-gray-800 border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>代墊</button>
+                        <button onClick={() => setFormData({...formData, tag: 'need', category: formData.category === '代墊' ? nonAdvanceCategory() : formData.category})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'need' ? 'bg-gray-100 text-black border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>需要</button>
+                        <button onClick={() => setFormData({...formData, tag: 'want', category: formData.category === '代墊' ? nonAdvanceCategory() : formData.category})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'want' ? 'bg-gray-100 text-gray-800 border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>想要</button>
+                        <button onClick={() => setFormData({...formData, tag: 'advance', category: '代墊', isInstallment: false})} className={`flex-1 py-3 rounded-xl text-sm font-bold transition border ${formData.tag === 'advance' ? 'bg-gray-100 text-gray-800 border-gray-200' : 'bg-white text-gray-400 border-gray-200'}`}>代墊</button>
                     </div>
                     <div onClick={() => setFormData({...formData, isDebtRepayment: !formData.isDebtRepayment, isInstallment: false})} className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${formData.isDebtRepayment ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-200'}`}>
                         <div className="flex items-center gap-2">
